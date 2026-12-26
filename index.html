@@ -1023,10 +1023,6 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       margin-top: 3px;
     }
 
-    /* Horizontal Parallax Animations */
-    .desert-far { animation: parallaxFar 46s linear infinite; }
-    .desert-mid { animation: parallaxMid 22s linear infinite; }
-    .telegraph-poles { animation: parallaxPoles 7.5s linear infinite; }
     /* Horizontal Parallax Animations (strictly back-to-front speed progression) */
     .desert-far { animation: parallaxFar 46s linear infinite; }
     .desert-pyramids { animation: parallaxPyramids 32s linear infinite; }
@@ -2094,7 +2090,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
   <button id="skip-btn" class="skip-btn" type="button">SKIP TO REVIEW ↓</button>
 
   <!-- =======================================================================
-       1. SCROLL-DRIVEN CINEMATIC PROLOGUE (440vh STICKY TRACK)
+       1. SCROLL-DRIVEN CINEMATIC PROLOGUE (380vh STICKY TRACK)
        ======================================================================= -->
   <header id="top" class="prologue-track">
     <div class="prologue-stage">
@@ -2806,10 +2802,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
           <div class="book-page page-right">
             <div class="plates-stack">
-              <!-- IMAGE SLOT: FIG. 01 -->
+              <!-- IMAGE SLOT: FIG. 01 (Animated GIF preferred) -->
               <figure class="mounted-plate">
                 <div class="image-slot">
-                  <img class="slot-img" src="assets/fig01.jpg" data-asset-base="assets/fig01" decoding="async" alt="FIG. 01 — The Folding Scythe">
+                  <img class="slot-img" src="assets/fig01.gif" data-asset-base="assets/fig01" data-default-ext=".gif" decoding="async" alt="FIG. 01 — The Folding Scythe">
                   <div class="slot-placeholder">
                     <span class="slot-fig-code">FIG. 01</span>
                     <span class="slot-fig-hint">Manny drawing his folding scythe from his double-breasted jacket</span>
@@ -2826,10 +2822,10 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 </figcaption>
               </figure>
 
-              <!-- IMAGE SLOT: FIG. 02 -->
+              <!-- IMAGE SLOT: FIG. 02 (Animated GIF preferred) -->
               <figure class="mounted-plate">
                 <div class="image-slot">
-                  <img class="slot-img" src="assets/fig02.jpg" data-asset-base="assets/fig02" decoding="async" alt="FIG. 02 — Cigarette and Silhouette">
+                  <img class="slot-img" src="assets/fig02.gif" data-asset-base="assets/fig02" data-default-ext=".gif" decoding="async" alt="FIG. 02 — Cigarette and Silhouette">
                   <div class="slot-placeholder">
                     <span class="slot-fig-code">FIG. 02</span>
                     <span class="slot-fig-hint">Manny smoking without lungs; silhouette and posture setting the mood</span>
@@ -3777,9 +3773,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
       });
 
       /* =====================================================================
-         3. INTERACTIVE IMAGE SLOTS (GITHUB ASSETS AUTO-FALLBACK + BASE64 UPLOAD)
+         3. INTERACTIVE IMAGE SLOTS (GITHUB ASSETS AUTO-FALLBACK + GIF + UPLOAD)
          ===================================================================== */
-      const ASSET_EXTS = ['.jpg', '.png', '.webp', '.jpeg'];
+      const ASSET_EXTS = ['.jpg', '.png', '.gif', '.webp', '.jpeg'];
 
       document.querySelectorAll('.image-slot').forEach((slot) => {
         const img = slot.querySelector('.slot-img');
@@ -3788,7 +3784,21 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         const input = slot.querySelector('.slot-input');
         if (!img || !uploadBtn || !clearBtn || !input) return;
 
+        const base = img.getAttribute('data-asset-base');
+        const defaultExt = img.getAttribute('data-default-ext') || '.jpg';
+        const candidates = [defaultExt, ...ASSET_EXTS.filter((ext) => ext !== defaultExt)];
         let fallbackIdx = 0;
+
+        function tryNextExt() {
+          const curSrc = img.getAttribute('src') || '';
+          // Only cycle extensions for relative assets/ paths (never for user Base64 uploads)
+          if (base && !curSrc.startsWith('data:')) {
+            fallbackIdx += 1;
+            if (fallbackIdx < candidates.length) {
+              img.setAttribute('src', base + candidates[fallbackIdx]);
+            }
+          }
+        }
 
         img.addEventListener('load', () => {
           if (img.getAttribute('src') && img.naturalWidth > 0) {
@@ -3798,20 +3808,16 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
 
         img.addEventListener('error', () => {
           slot.classList.remove('has-image');
-          const base = img.getAttribute('data-asset-base');
-          const curSrc = img.getAttribute('src') || '';
-          // Only cycle extensions for relative assets/ paths (never for user Base64 uploads)
-          if (base && !curSrc.startsWith('data:')) {
-            fallbackIdx += 1;
-            if (fallbackIdx < ASSET_EXTS.length) {
-              img.setAttribute('src', base + ASSET_EXTS[fallbackIdx]);
-            }
-          }
+          tryNextExt();
         });
 
-        // Handle images that may already be cached/loaded before listener attachment
-        if (img.complete && img.naturalWidth > 0) {
-          slot.classList.add('has-image');
+        // Handle images that already succeeded or failed before DOMContentLoaded
+        if (img.complete) {
+          if (img.naturalWidth > 0) {
+            slot.classList.add('has-image');
+          } else {
+            tryNextExt();
+          }
         }
 
         uploadBtn.addEventListener('click', () => input.click());
@@ -3822,7 +3828,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
           const reader = new FileReader();
           reader.onload = (ev) => {
             if (ev.target && typeof ev.target.result === 'string') {
-              fallbackIdx = ASSET_EXTS.length;
+              fallbackIdx = candidates.length;
               img.setAttribute('src', ev.target.result);
               slot.classList.add('has-image');
             }
@@ -3831,7 +3837,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
         });
 
         clearBtn.addEventListener('click', () => {
-          fallbackIdx = ASSET_EXTS.length;
+          fallbackIdx = candidates.length;
           img.setAttribute('src', '');
           input.value = '';
           slot.classList.remove('has-image');
@@ -4057,8 +4063,9 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
             slot.classList.remove('has-image');
             const img = slot.querySelector('.slot-img');
             const base = img && img.getAttribute('data-asset-base');
+            const defaultExt = (img && img.getAttribute('data-default-ext')) || '.jpg';
             if (img && base) {
-              img.setAttribute('src', base + '.jpg');
+              img.setAttribute('src', base + defaultExt);
             }
           });
           const cloneAudio = clone.querySelector('#bgm-audio');
@@ -4337,7 +4344,7 @@ url:e,reason:"blocked_domain_not_allowlisted"},b.parentOrigin);throw new DOMExce
                 if (b.modeTimer >= b.glideDuration) {
                   b.mode = 'flap';
                   b.modeTimer = 0;
-                  b.flapDuration = 0.6 + Math.random() * 0.75;
+                  b.flapDuration = 0.65 + Math.random() * 0.75;
                 }
               }
 
